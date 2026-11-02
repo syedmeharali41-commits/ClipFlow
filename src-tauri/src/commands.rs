@@ -155,6 +155,7 @@ pub async fn execute_command(
         "export_data" => {
             let Some(path) = rfd::FileDialog::new()
                 .add_filter("ClipFlow archive", &["zip"])
+                .add_filter("ClipFlow JSON backup", &["json"])
                 .set_file_name("ClipFlow-backup.zip")
                 .save_file()
             else {

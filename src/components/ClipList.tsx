@@ -37,6 +37,7 @@ function ListOptions() {
 export function VirtualClipList({ quick = false }: { quick?: boolean }) {
   const state = useStore();
   const parent = useRef<HTMLDivElement>(null);
+  const previousSelection = useRef<string | null>(null);
   const rows = useMemo(() => {
     const rows: ({ type: 'header'; label: string } | { type: 'clip'; clip: Clip; index: number })[] = [];
     let last = '';
@@ -50,6 +51,8 @@ export function VirtualClipList({ quick = false }: { quick?: boolean }) {
   useEffect(() => { virtual.measure(); }, [compact, quick, virtual]);
   useEffect(() => { if (lastIndex >= rows.length - 8 && state.clips.length < state.total) void state.loadMore(); }, [lastIndex, rows.length, state.clips.length, state.total, state.loadMore]);
   useEffect(() => {
+    if (previousSelection.current === state.selectedId) return;
+    previousSelection.current = state.selectedId;
     const index = rows.findIndex(row => row.type === 'clip' && row.clip.id === state.selectedId);
     if (index >= 0 && (parent.current?.contains(document.activeElement) || document.activeElement?.id === 'clip-search')) virtual.scrollToIndex(index, { align: 'auto' });
   }, [state.selectedId, rows, virtual]);

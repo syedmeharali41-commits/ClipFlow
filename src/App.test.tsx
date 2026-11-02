@@ -18,6 +18,18 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 describe('keyboard actions in the real library', () => {
+  it('keeps the user scroll position when a loaded page appends around an unchanged selection', () => {
+    render(<App />);
+    const list = screen.getByRole('listbox');
+    list.scrollTo = (options?: ScrollToOptions | number) => { list.scrollTop = typeof options === 'number' ? options : options?.top || 0; };
+    list.focus();
+    list.scrollTop = 600;
+    fireEvent.scroll(list);
+    act(() => useStore.setState(s => ({ clips: [...s.clips, makeClip('3', 'Next page')], total: 3 })));
+    expect(list.scrollTop).toBe(600);
+    act(() => useStore.getState().select('1'));
+    expect(list.scrollTop).toBeLessThan(600);
+  });
   it('does not paste stale rows when Enter arrives before the search debounce', async () => {
     render(<App />);
     const search = screen.getByRole('searchbox');
