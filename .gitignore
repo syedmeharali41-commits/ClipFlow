@@ -1,0 +1,8 @@
+node_modules/
+dist/
+src-tauri/target/
+.tools/
+.artifacts/
+*.tsbuildinfo
+*.log
+.superpowers/
