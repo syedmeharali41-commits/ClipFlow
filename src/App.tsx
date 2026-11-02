@@ -1,314 +1,103 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Header } from './components/Header';
-import { SearchBar } from './components/SearchBar';
-import { Tabs } from './components/Tabs';
-import { ClipboardItemCard } from './components/ClipboardItem';
-import { StorageModal } from './components/StorageModal';
-import { ClipDetailsModal } from './components/ClipDetailsModal';
-import { Toast } from './components/Toast';
-import {
-  getClips,
-  getClipCounts,
-  pasteClip,
-  copyClip,
-  togglePinClip,
-  deleteClip,
-  clearAllClips,
-  openFolder,
-  hideWindow,
-  getStorageInfo,
-  onClipboardChanged,
-  onCountsChanged,
-  onWindowShow,
-} from './utils/tauriApi';
-import type { ClipboardItem, FilterTab, StorageInfo, ClipCounts } from './types/clipboard';
-import './App.css';
+import { useEffect } from 'react';
+import { Clipboard, ExternalLink, X, Pause, Play, Monitor, ChevronRight, AlertCircle } from 'lucide-react';
+import Sidebar from './components/Sidebar';
+import ClipList, { FilterChips, SearchBox, VirtualClipList } from './components/ClipList';
+import Preview, { PasteButton } from './components/Preview';
+import SettingsPage from './components/Settings';
+import Dialogs from './components/Dialogs';
+import { IconButton, Logo, Shortcut, Titlebar, Toast } from './components/UI';
+import { useStore, report, selectedClip } from './lib/store';
+import { command, demo, native, quick, subscribe, targetLabel } from './lib/native';
+import { isEditor, queueIds, quickIndex } from './lib/behavior';
+import { nativeAction, performClip, performPaste } from './lib/actions';
 
-export function App() {
-  const [clips, setClips] = useState<ClipboardItem[]>([]);
-  const [search, setSearch] = useState('');
-  const [tab, setTab] = useState<FilterTab>('all');
-  const [counts, setCounts] = useState<ClipCounts>({
-    all: 0,
-    text: 0,
-    image: 0,
-    code: 0,
-    pinned: 0,
-  });
-  const [focusedIndex, setFocusedIndex] = useState(0);
-  const [toast, setToast] = useState<{ message: string; type?: 'success' | 'error' } | null>(null);
-  const [isStorageOpen, setIsStorageOpen] = useState(false);
-  const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
-  const [selectedDetailItem, setSelectedDetailItem] = useState<ClipboardItem | null>(null);
-
-  const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 2500);
-  }, []);
-
-  const refreshCounts = useCallback(async () => {
-    try {
-      const c = await getClipCounts();
-      setCounts(c);
-    } catch (e) {
-      console.error('Failed to get counts:', e);
-    }
-  }, []);
-
-  const fetchClips = useCallback(async () => {
-    try {
-      const items = await getClips(search, tab);
-      setClips(items);
-      setFocusedIndex(0);
-      refreshCounts();
-    } catch (e) {
-      console.error('Failed to fetch clips:', e);
-    }
-  }, [search, tab, refreshCounts]);
-
+function QuickPaste() {
+  const state = useStore();
+  const clip = selectedClip(state);
+  return <main className="quick-window"><header className="quick-header" data-tauri-drag-region><Logo /><button className="capture-status" onClick={() => report(state.setPaused(!state.paused))}>{state.paused ? <Pause size={14} /> : <span className="status-dot" />}Capture {state.paused ? 'paused' : 'on'}</button><IconButton label="Open library" onClick={() => report(nativeAction('open_library'))}><ExternalLink size={17} /></IconButton><IconButton label="Close quick paste" onClick={() => report(nativeAction('hide_quickpaste'))}><X size={17} /></IconButton></header><div className="quick-search"><SearchBox quick /><FilterChips quick /></div><div className="quick-list-heading">{state.filters.query ? 'Search results' : 'Recent'}<span>{state.settings.sequential_paste && state.queue.length ? <button className="text-button" aria-label="Clear paste queue" onClick={() => report(state.setQueue([]))}>Queue: {state.queue.length} · Clear</button> : state.total ? state.total.toLocaleString() : ''}</span></div><VirtualClipList quick /><div className="quick-bottom"><PasteButton clip={clip} quick /><div className="quick-hints"><span><Shortcut>Enter</Shortcut>Paste</span><span><Shortcut>Ctrl + Enter</Shortcut>Copy</span><span><Shortcut>Esc</Shortcut>Close</span></div><button className="open-library" onClick={() => report(nativeAction('open_library'))}><FolderIcon />Open library<ChevronRight size={16} /></button></div></main>;
+}
+function FolderIcon() { return <Clipboard size={17} />; }
+function useKeyboard() {
   useEffect(() => {
-    fetchClips();
-  }, [fetchClips]);
-
-  // Listen for background clipboard changes
-  useEffect(() => {
-    const unsubClip = onClipboardChanged((newItem) => {
-      setClips((prev) => [newItem, ...prev.filter((c) => c.id !== newItem.id)]);
-      refreshCounts();
-      showToast(newItem.type === 'image' ? 'Image copied!' : 'Copied to ClipFlow!', 'success');
-    });
-
-    const unsubCounts = onCountsChanged((newCounts) => {
-      setCounts(newCounts);
-    });
-
-    return () => {
-      unsubClip();
-      unsubCounts();
-    };
-  }, [refreshCounts, showToast]);
-
-  // Listen for window activation (Alt+V)
-  useEffect(() => {
-    const unsub = onWindowShow(() => {
-      setSearch('');
-      setTab('all');
-      setSelectedDetailItem(null);
-      fetchClips();
-    });
-    return unsub;
-  }, [fetchClips]);
-
-  // Auto-hide when user clicks anywhere outside (blur) or presses Escape
-  useEffect(() => {
-    const isAnyModalOpen = isStorageOpen || selectedDetailItem !== null;
-
-    const handleBlur = () => {
-      if (!isAnyModalOpen) {
-        hideWindow();
+    const handler = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      const state = useStore.getState();
+      if (state.dialog) return;
+      const editor = isEditor(event.target), search = event.target instanceof HTMLElement && event.target.id === 'clip-search';
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); if (state.page !== 'library') state.setPage('library'); setTimeout(() => { const input = document.getElementById('clip-search') as HTMLInputElement | null; input?.focus(); input?.select(); }, 0); return; }
+      if (event.key === 'Escape') {
+        const open = document.querySelectorAll<HTMLDetailsElement>('details[open]');
+        if (open.length) { event.preventDefault(); open.forEach(d => d.open = false); return; }
+        if (state.checked.length) { state.setChecked([]); event.preventDefault(); return; }
+        if (state.filters.query || (search && (event.target as HTMLInputElement).value)) { state.setFilters({ query: '' }); event.preventDefault(); return; }
+        if (quick) { event.preventDefault(); report(nativeAction('hide_quickpaste')); } return;
       }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (selectedDetailItem !== null) {
-          setSelectedDetailItem(null);
-        } else if (isStorageOpen) {
-          setIsStorageOpen(false);
-        } else if (search) {
-          setSearch('');
-        } else {
-          hideWindow();
-        }
+      if (state.page !== 'library' || (editor && !search)) return;
+      const listFocused = event.target instanceof HTMLElement && !!event.target.closest('[data-clip-list]');
+      const index = quickIndex(event.key, event.altKey, event.ctrlKey, event.metaKey);
+      const queuedEnter = event.key === 'Enter' && !event.ctrlKey && !event.metaKey && state.settings.sequential_paste && state.queue.length > 0;
+      const listPasteKey = (quick && index !== null) || (event.key === 'Enter' && (search || listFocused || event.target === document.body));
+      const typedQuery = (document.getElementById('clip-search') as HTMLInputElement | null)?.value ?? state.filters.query;
+      if (listPasteKey && !queuedEnter && (state.loading || typedQuery !== state.filters.query)) {
+        event.preventDefault();
+        if (typedQuery !== state.filters.query) state.setFilters({ query: typedQuery });
+        state.notify('Search is updating. Choose a result when ready.');
         return;
       }
-
-      if (isAnyModalOpen) return;
-
-      const isInputActive = document.activeElement?.tagName === 'INPUT';
-      const focusedItem = clips[focusedIndex];
-
-      // Quick Paste via number keys 1-9
-      if (!isInputActive || e.altKey) {
-        const num = parseInt(e.key, 10);
-        if (!isNaN(num) && num >= 1 && num <= 9) {
-          const item = clips[num - 1];
-          if (item) {
-            e.preventDefault();
-            handlePaste(item);
-            return;
-          }
-        }
+      if (event.repeat && (index !== null || ['Enter', 'Delete', 'p', 'P'].includes(event.key))) return;
+      if (quick && index !== null && state.clips[index]) { event.preventDefault(); report(performClip({ ...state.clips[index] }, 'original')); return; }
+      if (!search && !listFocused && event.target !== document.body) return;
+      if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        if (!state.clips.length) return; event.preventDefault();
+        const current = state.clips.findIndex(clip => clip.id === state.selectedId);
+        const next = Math.max(0, Math.min(state.clips.length - 1, current + (event.key === 'ArrowDown' ? 1 : -1)));
+        state.select(state.clips[next].id);
+        if (next >= state.clips.length - 4) void state.loadMore(); return;
       }
-
-      // Keyboard navigation
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setFocusedIndex((prev) => Math.min(prev + 1, clips.length - 1));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setFocusedIndex((prev) => Math.max(prev - 1, 0));
-      } else if (e.key === 'Enter') {
-        if (focusedItem) {
-          e.preventDefault();
-          handlePaste(focusedItem);
-        }
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') {
-        if (focusedItem) {
-          e.preventDefault();
-          setSelectedDetailItem(focusedItem);
-        }
+      const clip = selectedClip(state);
+      if (event.key === 'Enter' && !event.altKey && !event.shiftKey && (clip || state.queue.length)) {
+        event.preventDefault();
+        if (event.ctrlKey || event.metaKey) { if (clip) report(performClip({ ...clip }, 'copy')); }
+        else report(performPaste(clip ? { ...clip } : undefined, 'original'));
+        return;
       }
+      if (editor || !listFocused || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === 'Delete' && clip) { event.preventDefault(); report(state.remove(state.checked.length ? [...state.checked] : [clip.id])); }
+      if (event.key.toLowerCase() === 'p' && clip) { event.preventDefault(); report(state.mutate('toggle_pin', { id: clip.id })); }
     };
-
-    window.addEventListener('blur', handleBlur);
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('blur', handleBlur);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [clips, focusedIndex, isStorageOpen, selectedDetailItem, search]);
-
-  const handlePaste = async (item: ClipboardItem) => {
-    try {
-      await pasteClip(item.id);
-      showToast('Pasted!', 'success');
-    } catch {
-      showToast('Failed to paste', 'error');
-    }
-  };
-
-  const handleCopy = async (item: ClipboardItem) => {
-    try {
-      await copyClip(item.id);
-      showToast('Copied to clipboard', 'success');
-    } catch {
-      showToast('Failed to copy', 'error');
-    }
-  };
-
-  const handleTogglePin = async (id: number) => {
-    try {
-      const isPinned = await togglePinClip(id);
-      setClips((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, pinned: isPinned } : c))
-      );
-      if (selectedDetailItem && selectedDetailItem.id === id) {
-        setSelectedDetailItem((prev) => prev ? { ...prev, pinned: isPinned } : null);
-      }
-      refreshCounts();
-      showToast(isPinned ? 'Pinned to top' : 'Unpinned', 'success');
-    } catch {
-      showToast('Pin failed', 'error');
-    }
-  };
-
-  const handleDelete = async (id: number) => {
-    try {
-      await deleteClip(id);
-      setClips((prev) => prev.filter((c) => c.id !== id));
-      if (selectedDetailItem && selectedDetailItem.id === id) {
-        setSelectedDetailItem(null);
-      }
-      refreshCounts();
-      showToast('Deleted', 'success');
-    } catch {
-      showToast('Delete failed', 'error');
-    }
-  };
-
-  const handleOpenStorage = async () => {
-    try {
-      const info = await getStorageInfo();
-      setStorageInfo(info);
-      setIsStorageOpen(true);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleClearHistory = async () => {
-    if (confirm('Clear all unpinned clipboard history?')) {
-      try {
-        await clearAllClips();
-        fetchClips();
-        showToast('History cleared', 'success');
-      } catch {
-        showToast('Failed to clear', 'error');
-      }
-    }
-  };
-
-  return (
-    <div className="app">
-      <Header
-        onOpenStorage={handleOpenStorage}
-        onClearHistory={handleClearHistory}
-      />
-
-      <SearchBar
-        value={search}
-        onChange={setSearch}
-        onClear={() => setSearch('')}
-      />
-
-      <Tabs
-        activeTab={tab}
-        onTabChange={setTab}
-        counts={counts}
-      />
-
-      <div className="items-list">
-        {clips.length === 0 ? (
-          <div className="empty-state">
-            <span className="empty-icon">📋</span>
-            <p className="empty-title">No clips found</p>
-            <p className="empty-subtitle">
-              Copy any text, code, or image to store it permanently in ClipFlow.
-            </p>
-          </div>
-        ) : (
-          clips.map((item, idx) => (
-            <ClipboardItemCard
-              key={item.id}
-              item={item}
-              index={idx}
-              isFocused={focusedIndex === idx}
-              onPaste={handlePaste}
-              onCopy={handleCopy}
-              onTogglePin={handleTogglePin}
-              onDelete={handleDelete}
-              onOpenDetails={(it) => setSelectedDetailItem(it)}
-              onOpenFolder={(path) => openFolder(path)}
-            />
-          ))
-        )}
-      </div>
-
-      {/* Clip Detailed Info Modal */}
-      <ClipDetailsModal
-        item={selectedDetailItem}
-        isOpen={selectedDetailItem !== null}
-        onClose={() => setSelectedDetailItem(null)}
-        onPaste={handlePaste}
-        onCopy={handleCopy}
-        onTogglePin={handleTogglePin}
-        onOpenFolder={(path) => openFolder(path)}
-      />
-
-      {/* Lifetime Storage Modal */}
-      <StorageModal
-        info={storageInfo}
-        isOpen={isStorageOpen}
-        onClose={() => setIsStorageOpen(false)}
-        onOpenFolder={() => openFolder()}
-        onClearUnpinned={handleClearHistory}
-      />
-
-      <Toast message={toast?.message || null} type={toast?.type} />
-    </div>
-  );
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
 }
-
-export default App;
+function useTheme() {
+  const settings = useStore(s => s.settings);
+  useEffect(() => {
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => { document.documentElement.dataset.theme = settings.theme === 'system' ? media.matches ? 'dark' : 'light' : settings.theme; document.documentElement.style.fontSize = `${settings.font_size}px`; document.documentElement.style.colorScheme = document.documentElement.dataset.theme || 'light'; };
+    apply(); media.addEventListener('change', apply); return () => media.removeEventListener('change', apply);
+  }, [settings.theme, settings.font_size]);
+}
+export default function App() {
+  const page = useStore(s => s.page);
+  const hotkey = useStore(s => s.settings.hotkey);
+  const nativeError = useStore(s => s.nativeError);
+  useKeyboard(); useTheme();
+  useEffect(() => {
+    void useStore.getState().initialize();
+    let disposed = false;
+    const cleanup: (() => void)[] = [];
+    const add = (name: string, fn: (payload: unknown) => void) => { void subscribe(name, fn).then(unsubscribe => { if (disposed) unsubscribe(); else cleanup.push(unsubscribe); }).catch(error => useStore.getState().notify(String(error), true)); };
+    add('data-changed', () => report(useStore.getState().refresh()));
+    add('capture-state', payload => { const data = payload as { paused?: boolean } | boolean; useStore.setState({ paused: typeof data === 'boolean' ? data : !!data?.paused }); });
+    add('quickpaste-opened', payload => { const data = payload as { target_app?: unknown }; if (data?.target_app) useStore.getState().setTarget(targetLabel(data.target_app)); useStore.getState().setFilters({ query: '' }); setTimeout(() => document.getElementById('clip-search')?.focus(), 0); });
+    add('settings-open', () => useStore.getState().setPage('settings'));
+    add('native-error', payload => useStore.getState().notify(String(payload), true));
+    add('capture-error', payload => useStore.getState().notify(String(payload), true));
+    add('queue-changed', payload => { try { useStore.getState().syncQueue(queueIds(payload)); } catch (error) { useStore.getState().notify(String(error), true); } });
+    if (quick) { setTimeout(() => document.getElementById('clip-search')?.focus(), 0); if (native) void command('get_target').then(target => useStore.getState().setTarget(targetLabel(target))).catch(() => {}); }
+    const onClick = (event: MouseEvent) => document.querySelectorAll<HTMLDetailsElement>('details[open]').forEach(details => { if (!details.contains(event.target as Node)) details.open = false; });
+    document.addEventListener('click', onClick);
+    return () => { disposed = true; cleanup.forEach(fn => fn()); document.removeEventListener('click', onClick); };
+  }, []);
+  return <div className={`app-shell ${quick ? 'quick-shell' : ''}`}>{quick ? <QuickPaste /> : <><Titlebar />{nativeError && <div className="native-error" role="alert"><AlertCircle size={16} /><span>Clipboard capture needs attention: {nativeError}</span></div>}<div className="workspace"><Sidebar />{page === 'library' ? <><ClipList /><Preview /></> : <SettingsPage key={page} privacy={page === 'privacy'} />}</div><footer className="app-footer"><span><Monitor size={13} />Stored on this device</span><div><button onClick={() => report(nativeAction('show_quickpaste'))}><Shortcut>{hotkey.replace(/\+/g, ' + ')}</Shortcut>Quick paste</button><span className="footer-divider" /><button onClick={() => { useStore.getState().setPage('library'); setTimeout(() => document.getElementById('clip-search')?.focus(), 0); }}><Shortcut>Ctrl + K</Shortcut>Search</button></div></footer></>}{demo && quick && <span className="quick-demo">Design preview</span>}<Dialogs /><Toast /></div>;
+}
