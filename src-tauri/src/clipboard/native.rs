@@ -81,7 +81,20 @@ fn decode_image(bytes: &[u8], limit: usize) -> Result<image::DynamicImage, Strin
     }
     Ok(image)
 }
+fn own_sequence() -> u32 {
+    APP.get()
+        .map(|app| {
+            app.state::<RuntimeState>()
+                .own_sequence
+                .load(Ordering::Acquire)
+        })
+        .unwrap_or(0)
+}
 pub fn read(limit: usize) -> Result<Option<super::snapshot::Snapshot<Value>>, String> {
+    // A self-generated update must not open the clipboard while the target handles Ctrl+V.
+    super::snapshot::read_if_external(sequence(), own_sequence(), || read_external(limit))
+}
+fn read_external(limit: usize) -> Result<Option<super::snapshot::Snapshot<Value>>, String> {
     let Some(_io) = IO.try_capture()? else {
         unsafe {
             let hwnd = HWND(LISTENER.load(Ordering::Acquire) as *mut _);
@@ -96,6 +109,10 @@ pub fn read(limit: usize) -> Result<Option<super::snapshot::Snapshot<Value>>, St
         }
         return Ok(None);
     };
+    // A writer may have completed between the first sequence check and taking this gate.
+    super::snapshot::read_if_external(sequence(), own_sequence(), || read_snapshot(limit))
+}
+fn read_snapshot(limit: usize) -> Result<Option<super::snapshot::Snapshot<Value>>, String> {
     let _guard = open()?;
     // Owner/process identity and bytes are sampled under the same clipboard lock.
     let metadata = crate::paste::native::clipboard_source();
