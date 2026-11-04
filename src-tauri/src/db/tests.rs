@@ -2,6 +2,67 @@ use super::*;
 use serde_json::json;
 
 #[test]
+fn metadata_updates_do_not_rewrite_search_content_but_text_edits_do() {
+    let db = database();
+    let clip = db
+        .execute("create_clip", json!({"content_text":"searchoriginaltoken"}))
+        .unwrap();
+    let id = clip["id"].as_i64().unwrap();
+    let conn = db.connection().unwrap();
+    let before = conn.total_changes();
+    conn.execute(
+        "UPDATE clips SET pinned=1,use_count=use_count+1,last_used_at=? WHERE id=?",
+        params![Utc::now().to_rfc3339(), id],
+    )
+    .unwrap();
+    assert_eq!(
+        conn.total_changes() - before,
+        1,
+        "Metadata must not write FTS rows"
+    );
+    conn.execute(
+        "UPDATE clips SET title='searchreplacementtoken',content_text='searchreplacementtoken' WHERE id=?",
+        [id],
+    )
+    .unwrap();
+    assert_eq!(
+        conn.query_row(
+            "SELECT COUNT(*) FROM clips_fts WHERE clips_fts MATCH 'searchoriginaltoken'",
+            [],
+            |row| row.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(
+        conn.query_row(
+            "SELECT COUNT(*) FROM clips_fts WHERE clips_fts MATCH 'searchreplacementtoken'",
+            [],
+            |row| row.get::<_, i64>(0)
+        )
+        .unwrap(),
+        1
+    );
+}
+
+#[test]
+fn newly_opened_connections_use_the_same_wal_write_policy() {
+    let db = database();
+    let conn = db.open_connection().unwrap();
+    assert_eq!(
+        conn.pragma_query_value(None, "synchronous", |row| row.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        conn.pragma_query_value(None, "journal_mode", |row| row.get::<_, String>(0))
+            .unwrap()
+            .to_lowercase(),
+        "wal"
+    );
+}
+
+#[test]
 fn unknown_sqlite_schema_is_rejected_without_rewriting_tables() {
     let base = std::env::temp_dir().join(format!("clipflow-unknown-{}", uuid::Uuid::new_v4()));
     fs::create_dir_all(base.join("data")).unwrap();

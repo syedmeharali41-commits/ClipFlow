@@ -64,7 +64,10 @@ pub(super) fn migrate(db: &Database, conn: &mut Connection) -> DbResult<()> {
       CREATE VIRTUAL TABLE IF NOT EXISTS clips_fts USING fts5(title,content_text,source_app,content='clips',content_rowid='id',tokenize='unicode61');
       CREATE TRIGGER IF NOT EXISTS clips_ai AFTER INSERT ON clips BEGIN INSERT INTO clips_fts(rowid,title,content_text,source_app) VALUES(new.id,new.title,new.content_text,new.source_app);END;
       CREATE TRIGGER IF NOT EXISTS clips_ad AFTER DELETE ON clips BEGIN INSERT INTO clips_fts(clips_fts,rowid,title,content_text,source_app) VALUES('delete',old.id,old.title,old.content_text,old.source_app);END;
-      CREATE TRIGGER IF NOT EXISTS clips_au AFTER UPDATE ON clips BEGIN INSERT INTO clips_fts(clips_fts,rowid,title,content_text,source_app) VALUES('delete',old.id,old.title,old.content_text,old.source_app);INSERT INTO clips_fts(rowid,title,content_text,source_app) VALUES(new.id,new.title,new.content_text,new.source_app);END;")?;
+      DROP TRIGGER IF EXISTS clips_au;
+      CREATE TRIGGER clips_au AFTER UPDATE OF title,content_text,source_app ON clips
+      WHEN old.title IS NOT new.title OR old.content_text IS NOT new.content_text OR old.source_app IS NOT new.source_app
+      BEGIN INSERT INTO clips_fts(clips_fts,rowid,title,content_text,source_app) VALUES('delete',old.id,old.title,old.content_text,old.source_app);INSERT INTO clips_fts(rowid,title,content_text,source_app) VALUES(new.id,new.title,new.content_text,new.source_app);END;")?;
     if legacy {
         let mut stmt = tx.prepare("SELECT * FROM clips_legacy_v1")?;
         let names: Vec<String> = stmt.column_names().map(|s| s.to_string()).collect();

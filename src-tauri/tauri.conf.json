@@ -10,6 +10,13 @@
     "frontendDist": "../dist"
   },
   "app": {
+    "appDirectoriesOverride": {
+      "config": "$LOCALDATA/ClipFlow",
+      "data": "$LOCALDATA/ClipFlow",
+      "localData": "$LOCALDATA/ClipFlow/caches/webview",
+      "cache": "$LOCALDATA/ClipFlow/caches",
+      "log": "$LOCALDATA/ClipFlow/logs"
+    },
     "windows": [
       {
         "label": "main",
@@ -40,26 +47,20 @@
         "skipTaskbar": true,
         "visible": false,
         "resizable": false,
-        "shadow": true
+        "shadow": false
       }
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob:; connect-src ipc: http://ipc.localhost; font-src 'self' data:",
       "assetProtocol": {
         "enable": true,
-        "scope": [
-          "$APPLOCALDATA/**",
-          "$LOCALDATA/ClipFlow/**"
-        ]
+        "scope": ["$APPLOCALDATA/**", "$LOCALDATA/ClipFlow/**"]
       }
     }
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "nsis",
-      "msi"
-    ],
+    "targets": ["nsis", "msi"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -71,6 +72,7 @@
     "category": "Productivity",
     "windows": {
       "nsis": {
+        "installerHooks": "installer/hooks.nsh",
         "displayLanguageSelector": false,
         "installMode": "currentUser"
       }

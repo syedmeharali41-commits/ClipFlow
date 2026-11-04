@@ -331,6 +331,37 @@ unsafe fn send(keys: &[(VIRTUAL_KEY, bool)]) -> Result<(), String> {
     }
     Ok(())
 }
+pub fn wait_for_modifiers(expected_sequence: Option<u32>) -> Result<(), String> {
+    let origin = unsafe { GetForegroundWindow() };
+    if origin.0.is_null() {
+        return Err("Paste cancelled because no active window is available".into());
+    }
+    let started = std::time::Instant::now();
+    super::readiness::wait_for_release(
+        || unsafe {
+            if GetForegroundWindow() != origin {
+                return Err("Paste cancelled because the active window changed".into());
+            }
+            if GetAsyncKeyState(VK_ESCAPE.0 as i32) < 0 {
+                return Err("Paste cancelled with Escape".into());
+            }
+            if expected_sequence
+                .is_some_and(|expected| crate::clipboard::native::sequence() != expected)
+            {
+                return Err(
+                    "Clipboard changed while waiting for key release; no paste shortcut was sent"
+                        .into(),
+                );
+            }
+            Ok([VK_MENU, VK_CONTROL, VK_SHIFT, VK_LWIN, VK_RWIN]
+                .iter()
+                .all(|key| GetAsyncKeyState(key.0 as i32) >= 0))
+        },
+        || started.elapsed(),
+        || std::thread::sleep(Duration::from_millis(10)),
+    )
+}
+
 pub fn inject(
     target: isize,
     expected_pid: u32,
@@ -339,23 +370,8 @@ pub fn inject(
 ) -> Result<(), String> {
     unsafe {
         validate_target(target, expected_pid)?;
-        // Wait for a popup's Alt+digit/Ctrl+Enter gesture to finish, avoiding Alt+Ctrl+V.
-        let mut released = false;
-        for _ in 0..100 {
-            if [VK_MENU, VK_CONTROL, VK_SHIFT, VK_LWIN, VK_RWIN]
-                .iter()
-                .all(|key| GetAsyncKeyState(key.0 as i32) >= 0)
-            {
-                released = true;
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        if !released {
-            return Err(
-                "Release modifier keys and try paste again; no paste shortcut was sent".into(),
-            );
-        }
+        // Recheck immediately before input in case a new modifier was pressed during focus handoff.
+        wait_for_modifiers(Some(expected_sequence))?;
         if GetForegroundWindow() != HWND(target as *mut _) {
             return Err("Paste target lost focus; no paste shortcut was sent".into());
         }

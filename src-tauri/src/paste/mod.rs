@@ -1,6 +1,7 @@
 #[cfg(windows)]
 pub mod native;
 pub mod queue;
+pub mod readiness;
 pub mod sequence;
 use crate::state::RuntimeState;
 #[cfg(not(windows))]
@@ -10,16 +11,21 @@ use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Manager};
 
 pub fn remember_target(app: &AppHandle) {
+    let _ = capture_target(app);
+}
+pub fn capture_target(app: &AppHandle) -> Option<(isize, u32)> {
     #[cfg(windows)]
     {
         if let Some((hwnd, pid)) = native::external_foreground() {
             let state = app.state::<RuntimeState>();
             state.target.store(hwnd, Ordering::Release);
             state.target_pid.store(pid, Ordering::Release);
+            return Some((hwnd, pid));
         }
     }
     #[cfg(not(windows))]
     let _ = app;
+    None
 }
 pub fn target_info(app: &AppHandle) -> Value {
     #[cfg(windows)]
@@ -45,6 +51,17 @@ pub fn copy_or_paste(
     paste: bool,
     expected_queue_head: Option<i64>,
 ) -> Result<(), String> {
+    copy_or_paste_to(app, clip, text, mode, paste, expected_queue_head, None)
+}
+pub fn copy_or_paste_to(
+    app: &AppHandle,
+    clip: &Value,
+    text: Option<&str>,
+    mode: &str,
+    paste: bool,
+    expected_queue_head: Option<i64>,
+    target_override: Option<(isize, u32)>,
+) -> Result<(), String> {
     #[cfg(windows)]
     {
         let state = app.state::<RuntimeState>();
@@ -60,14 +77,16 @@ pub fn copy_or_paste(
         if let Some(id) = clip.get("id").and_then(Value::as_i64) {
             state.db.get_clip(id)?;
         }
-        let target = state.target.load(Ordering::Acquire);
-        let pid = app
-            .state::<RuntimeState>()
-            .target_pid
-            .load(Ordering::Acquire);
+        let (target, pid) = target_override.unwrap_or_else(|| {
+            (
+                state.target.load(Ordering::Acquire),
+                state.target_pid.load(Ordering::Acquire),
+            )
+        });
         // Verify that a valid external window exists before changing the clipboard.
         if paste {
             native::validate_target(target, pid)?;
+            native::wait_for_modifiers(None)?;
         }
         let write = || crate::clipboard::native::write(app, clip, text, mode == "plain");
         if paste {
@@ -109,7 +128,15 @@ pub fn copy_or_paste(
     }
     #[cfg(not(windows))]
     {
-        let _ = (app, clip, text, mode, paste, expected_queue_head);
+        let _ = (
+            app,
+            clip,
+            text,
+            mode,
+            paste,
+            expected_queue_head,
+            target_override,
+        );
         Err("Native copy and paste are currently supported on Windows only".into())
     }
 }

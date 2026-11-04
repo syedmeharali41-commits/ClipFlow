@@ -2,10 +2,12 @@ mod classifier;
 mod clipboard;
 mod commands;
 mod db;
+mod history;
 mod model;
 mod paste;
 mod settings;
 mod state;
+mod storage;
 mod transfer;
 mod windows;
 
@@ -15,6 +17,34 @@ use tauri::{Emitter, Manager};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let mut context = tauri::generate_context!();
+    // Keep WebView/cache/window state with the established user database.
+    // The debug override isolates all app paths, not just SQLite, during QA.
+    #[cfg(debug_assertions)]
+    if let Some(base) = std::env::var_os("CLIPFLOW_DATA_DIR") {
+        context.config_mut().app.app_directories_override =
+            Some(storage::directories(&std::path::PathBuf::from(base)));
+    }
+    #[cfg(windows)]
+    {
+        let root = {
+            #[cfg(debug_assertions)]
+            let custom = std::env::var_os("CLIPFLOW_DATA_DIR").map(std::path::PathBuf::from);
+            #[cfg(not(debug_assertions))]
+            let custom: Option<std::path::PathBuf> = None;
+            custom.or_else(|| {
+                std::env::var_os("LOCALAPPDATA")
+                    .map(|path| std::path::PathBuf::from(path).join("ClipFlow"))
+            })
+        };
+        if let Some(root) = root {
+            context.config_mut().app.app_directories_override = Some(storage::directories(&root));
+            storage::prepare(&root).expect("ClipFlow data folder could not be prepared");
+            if let Err(error) = storage::preserve_window_layout(&root) {
+                eprintln!("Previous window layout could not be copied: {error}");
+            }
+        }
+    }
     let _ = tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -29,16 +59,12 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::default()
+            .with_filename("settings/window-state.json")
             .with_state_flags(tauri_plugin_window_state::StateFlags::all() & !tauri_plugin_window_state::StateFlags::VISIBLE)
             .build())
         .invoke_handler(tauri::generate_handler![commands::execute_command])
         .setup(|app| {
-            // Keep the established location so the known legacy database is found.
-            let base = if cfg!(windows) {
-                std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from).unwrap_or(app.path().app_local_data_dir()?).join("ClipFlow")
-            } else { app.path().app_local_data_dir()? };
-            #[cfg(debug_assertions)]
-            let base = std::env::var_os("CLIPFLOW_DATA_DIR").map(std::path::PathBuf::from).unwrap_or(base);
+            let base = app.path().app_data_dir()?;
             let db = Arc::new(db::Database::open(base.clone()).map_err(std::io::Error::other)?);
             app.asset_protocol_scope().allow_directory(&base, true)?;
             let paused = db.get_setting("paused").as_bool().unwrap_or(false);
@@ -51,13 +77,20 @@ pub fn run() {
                 tracing::error!(%error, "Global shortcut unavailable; use the tray to open ClipFlow");
                 let _ = app.emit("native-error", error);
             }
+            if let Err(error) = settings::register_numbered_hotkeys(app.handle()) {
+                let mut current = state.capture_error.lock().map_err(|_| std::io::Error::other("runtime lock poisoned"))?;
+                let previous = current.take();
+                *current = Some(previous.map_or_else(|| error.clone(), |old| format!("{old}; {error}")));
+                tracing::warn!(%error, "Some direct paste shortcuts are unavailable");
+                let _ = app.emit("native-error", error);
+            }
             clipboard::start(app.handle().clone()).map_err(std::io::Error::other)?;
             if std::env::args().any(|arg| arg == "--show") || (!state.db.get_setting("start_minimized").as_bool().unwrap_or(true) && !std::env::args().any(|arg| arg == "--autostart")) {
                 windows::open_library(app.handle()).map_err(std::io::Error::other)?;
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("ClipFlow could not initialize");
 }
 

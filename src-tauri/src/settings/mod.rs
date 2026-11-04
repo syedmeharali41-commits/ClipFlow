@@ -1,5 +1,7 @@
+mod numbered;
 mod validation;
 use crate::state::RuntimeState;
+pub use numbered::register_numbered_hotkeys;
 use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
@@ -11,6 +13,11 @@ pub fn register_hotkey(app: &AppHandle, value: &str) -> Result<(), String> {
     let shortcut: Shortcut = value
         .parse()
         .map_err(|e| format!("Invalid shortcut: {e}"))?;
+    if cfg!(windows) && numbered::numbered_index(&shortcut).is_some() {
+        return Err(format!(
+            "{value} is reserved for direct paste. Choose a different popup shortcut"
+        ));
+    }
     let state = app.state::<RuntimeState>();
     let mut old = state.hotkey.lock().map_err(|_| "Shortcut lock poisoned")?;
     if let Ok(previous) = old.parse::<Shortcut>() {

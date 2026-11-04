@@ -17,6 +17,10 @@ pub async fn execute_command(
             let mut data = state.db.execute(&op, payload)?;
             data["target_app"] = paste::target_info(&app);
             data["queue"] = json!(*state.queue.lock().map_err(|_| "Queue lock poisoned")?);
+            data["direct_shortcuts"] = json!(*state
+                .direct_shortcuts
+                .lock()
+                .map_err(|_| "Shortcut lock poisoned")?);
             data["capture_paused"] = json!(state.paused.load(std::sync::atomic::Ordering::Acquire));
             data["native_error"] = json!(*state
                 .capture_error
@@ -140,6 +144,7 @@ pub async fn execute_command(
                 .and_then(Value::as_str)
                 .ok_or("This clip has no image")?;
             let Some(path) = rfd::FileDialog::new()
+                .set_directory(state.base.join("backups"))
                 .add_filter("PNG image", &["png"])
                 .set_file_name("clipflow-image.png")
                 .save_file()
@@ -154,9 +159,13 @@ pub async fn execute_command(
         }
         "export_data" => {
             let Some(path) = rfd::FileDialog::new()
+                .set_directory(state.base.join("backups"))
                 .add_filter("ClipFlow archive", &["zip"])
                 .add_filter("ClipFlow JSON backup", &["json"])
-                .set_file_name("ClipFlow-backup.zip")
+                .set_file_name(format!(
+                    "ClipFlow-{}.zip",
+                    chrono::Local::now().format("%Y-%m-%d_%H-%M-%S")
+                ))
                 .save_file()
             else {
                 return Ok(json!({"cancelled":true}));
@@ -165,6 +174,7 @@ pub async fn execute_command(
         }
         "import_data" => {
             let Some(path) = rfd::FileDialog::new()
+                .set_directory(state.base.join("backups"))
                 .add_filter("ClipFlow archive or JSON", &["zip", "json"])
                 .pick_file()
             else {
@@ -173,6 +183,27 @@ pub async fn execute_command(
             let result = crate::transfer::import_archive(&state.db, &path)?;
             app.emit("data-changed", ()).map_err(|e| e.to_string())?;
             Ok(result)
+        }
+        "export_readable_history" => {
+            let db = state.db.clone();
+            let result = tokio::task::spawn_blocking(move || crate::history::export(&db))
+                .await
+                .map_err(|error| error.to_string())??;
+            if payload.get("open").and_then(Value::as_bool) == Some(true) {
+                paste::open_external(result["path"].as_str().ok_or("History path missing")?)?;
+            }
+            Ok(result)
+        }
+        "open_uninstall_settings" => {
+            #[cfg(windows)]
+            {
+                paste::open_external("ms-settings:appsfeatures")?;
+                Ok(Value::Null)
+            }
+            #[cfg(not(windows))]
+            {
+                Err("Use your system's application manager to uninstall ClipFlow".into())
+            }
         }
         "fetch_link_metadata" => {
             let id = payload
