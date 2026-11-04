@@ -1,0 +1,2 @@
+# Only the isolated Windows clipboard formats test helper needs Pillow.
+Pillow==12.3.0
