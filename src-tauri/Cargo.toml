@@ -2,6 +2,7 @@
 name = "clipflow"
 version = "3.0.0"
 description = "A private clipboard and snippets workspace"
+license = "MIT"
 authors = ["ClipFlow"]
 edition = "2021"
 rust-version = "1.90"

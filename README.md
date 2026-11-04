@@ -130,3 +130,7 @@ Windows implements native capture/paste. Other platforms have compile gates and 
 ## Contributing and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development checks and isolated native QA. Report vulnerabilities using the process in [SECURITY.md](SECURITY.md); never post personal clipboard data in public issues.
+
+## License
+
+ClipFlow's original source is licensed under the [MIT License](LICENSE), copyright 2026 Mehar Ali. Third-party dependencies and bundled components retain their own licenses and notices.
