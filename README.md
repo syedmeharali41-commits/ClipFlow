@@ -1,6 +1,6 @@
 # ClipFlow
 
-[![Checks](https://github.com/syedmeharali41-commits/ClipFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/syedmeharali41-commits/ClipFlow/actions/workflows/ci.yml)
+[![Checks](https://github.com/buildwithmehar/ClipFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/buildwithmehar/ClipFlow/actions/workflows/ci.yml)
 
 A private Windows clipboard and snippets workspace built with Tauri 2, Rust, React and SQLite. It keeps text, images, links and reusable snippets in a searchable local library, with a compact keyboard-driven quick-paste window.
 
