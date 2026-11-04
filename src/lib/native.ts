@@ -5,16 +5,27 @@ import type { Target } from './types';
 import { decodeResult, encodePayload } from './transport';
 
 export const native = isTauri();
-export const demo = import.meta.env.DEV && new URLSearchParams(location.search).get('demo') === '1';
-export const quick = new URLSearchParams(location.search).get('window') === 'quickpaste' || (native && getCurrentWindow().label === 'quickpaste');
-export async function command<T = unknown>(op: string, payload: Record<string, unknown> = {}): Promise<T> {
-  if (demo && !native) return (await import('./demo')).demoCommand(op, payload) as Promise<T>;
-  if (!native) throw new Error('This action needs the ClipFlow desktop app. Clipboard capture and system access are unavailable in browser preview.');
-  return decodeResult(await invoke('execute_command', { op, payload: encodePayload(payload) })) as T;
+export const quick =
+  new URLSearchParams(location.search).get('window') === 'quickpaste' ||
+  (native && getCurrentWindow().label === 'quickpaste');
+export async function command<T = unknown>(
+  op: string,
+  payload: Record<string, unknown> = {},
+): Promise<T> {
+  if (!native)
+    throw new Error(
+      'This action needs the ClipFlow desktop app. Clipboard capture and system access are unavailable in browser preview.',
+    );
+  return decodeResult(
+    await invoke('execute_command', { op, payload: encodePayload(payload) }),
+  ) as T;
 }
-export async function subscribe(name: string, callback: (payload: unknown) => void): Promise<() => void> {
+export async function subscribe(
+  name: string,
+  callback: (payload: unknown) => void,
+): Promise<() => void> {
   if (!native) return () => {};
-  return listen(name, event => callback(event.payload));
+  return listen(name, (event) => callback(event.payload));
 }
 export async function windowAction(action: 'minimize' | 'toggleMaximize' | 'close') {
   if (!native) throw new Error('Window controls are available in the desktop app.');
