@@ -15,7 +15,8 @@
     "test:native:library": "node scripts/native-library-smoke.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:qa-safety": "node --test tests/qa-safety.test.mjs"
+    "test:qa-safety": "node --test tests/qa-safety.test.mjs",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.13.0",

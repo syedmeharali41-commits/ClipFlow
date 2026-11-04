@@ -1724,8 +1724,9 @@ mark {
   padding: 26px 10px 35px;
   gap: 10px;
 }
-.about-card > svg {
-  color: var(--accent);
+.about-mark {
+  display: block;
+  object-fit: contain;
 }
 .about-card h3 {
   font-size: 1.6rem;
@@ -1784,7 +1785,7 @@ mark {
   gap: 8px;
   font-weight: 600;
 }
-.quick-header .brand svg {
+.quick-header .brand-icon {
   display: none;
 }
 .quick-search {

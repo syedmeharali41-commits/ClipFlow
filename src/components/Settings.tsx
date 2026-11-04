@@ -26,6 +26,7 @@ import { command, native } from '../lib/native';
 import { nativeAction } from '../lib/actions';
 import { formatBytes } from '../lib/behavior';
 import type { Settings } from '../lib/types';
+import brandIcon from '../assets/clipflow-logo.png';
 
 type Section = 'general' | 'hotkeys' | 'appearance' | 'capture' | 'privacy' | 'storage' | 'about';
 function SettingRow({
@@ -698,7 +699,7 @@ export default function SettingsPage({ privacy = false }: { privacy?: boolean })
           {section === 'about' && (
             <>
               <div className="about-card">
-                <Clipboard size={36} strokeWidth={1.3} />
+                <img className="about-mark" src={brandIcon} width={56} height={56} alt="" />
                 <h3>ClipFlow</h3>
                 <p>{version ? `Version ${version}` : 'Version unavailable'}</p>
                 <span>Stored on this device. Always within reach.</span>

@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "packagedFrontend": true,
+  "emptyIsolatedHistory": true,
+  "encryptionAvailable": true,
+  "libraryBrandLoaded": true,
+  "aboutBrandLoaded": true,
+  "readableHistoryExport": true,
+  "sourceIconSize": 128
+}

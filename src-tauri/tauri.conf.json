@@ -72,6 +72,8 @@
     "category": "Productivity",
     "windows": {
       "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
         "installerHooks": "installer/hooks.nsh",
         "displayLanguageSelector": false,
         "installMode": "currentUser"

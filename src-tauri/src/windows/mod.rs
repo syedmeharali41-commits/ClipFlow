@@ -67,23 +67,12 @@ pub fn refresh_tray(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 pub fn setup(app: &AppHandle) -> Result<(), String> {
-    let mut pixels = vec![0u8; 32 * 32 * 4];
-    for y in 5..28 {
-        for x in 8..25 {
-            if !(11..=21).contains(&x) || !(8..=24).contains(&y) {
-                let i = (y * 32 + x) * 4;
-                pixels[i..i + 4].copy_from_slice(&[142, 227, 188, 255]);
-            }
-        }
-    }
-    for y in 3..10 {
-        for x in 13..20 {
-            let i = (y * 32 + x) * 4;
-            pixels[i..i + 4].copy_from_slice(&[142, 227, 188, 255]);
-        }
-    }
+    let icon = app
+        .default_window_icon()
+        .cloned()
+        .ok_or("Application icon is missing")?;
     TrayIconBuilder::with_id("clipflow")
-        .icon(tauri::image::Image::new_owned(pixels, 32, 32))
+        .icon(icon)
         .tooltip("ClipFlow — clipboard library")
         .menu(&tray_menu(app).map_err(|e| e.to_string())?)
         .show_menu_on_left_click(false)

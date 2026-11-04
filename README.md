@@ -1,5 +1,7 @@
 # ClipFlow
 
+<img src="assets/brand/clipflow-icon.png" alt="ClipFlow logo" width="96" height="96" />
+
 [![Checks](https://github.com/buildwithmehar/ClipFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/buildwithmehar/ClipFlow/actions/workflows/ci.yml)
 
 A private Windows clipboard and snippets workspace built with Tauri 2, Rust, React and SQLite. It keeps text, images, links and reusable snippets in a searchable local library, with a compact keyboard-driven quick-paste window.
@@ -7,6 +9,14 @@ A private Windows clipboard and snippets workspace built with Tauri 2, Rust, Rea
 ![ClipFlow library on Windows](docs/screenshots/native-current-library.png)
 
 _Actual Windows app, rendered with isolated QA clipboard records._
+
+## Download for Windows
+
+[Download ClipFlow 3.0.0 setup (.exe, x64)](https://github.com/buildwithmehar/ClipFlow/releases/download/v3.0.0/ClipFlow_3.0.0_x64-setup.exe) · [Release notes and SHA-256 checksum](https://github.com/buildwithmehar/ClipFlow/releases/tag/v3.0.0)
+
+Run the setup wizard to install ClipFlow for your Windows account. The packaged app includes SQLCipher support; database encryption is enabled separately in Privacy settings. The installer is unsigned. Updates are currently installed manually from Releases.
+
+Uninstall through Windows Settings → Apps. History is kept unless you select **Delete the application data** in the uninstaller. See [storage and uninstall details](docs/07-data-storage.md).
 
 ## Run
 

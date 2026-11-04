@@ -17,6 +17,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { asset, native, windowAction } from '../lib/native';
 import { report, useStore } from '../lib/store';
 import type { Clip } from '../lib/types';
+import brandIcon from '../assets/clipflow-logo.png';
 
 export function IconButton({
   label,
@@ -56,7 +57,7 @@ export function ClipIcon({ clip, preview = false }: { clip: Clip; preview?: bool
 export function Logo() {
   return (
     <span className="brand">
-      <Clipboard size={21} strokeWidth={1.6} />
+      <img className="brand-icon" src={brandIcon} width={24} height={24} alt="" />
       <span>ClipFlow</span>
     </span>
   );
