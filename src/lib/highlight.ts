@@ -11,5 +11,21 @@ import xml from 'highlight.js/lib/languages/xml';
 import cpp from 'highlight.js/lib/languages/cpp';
 import csharp from 'highlight.js/lib/languages/csharp';
 import go from 'highlight.js/lib/languages/go';
-for (const [name, definition] of Object.entries({ javascript, typescript, python, rust, css, json, bash, sql, xml, cpp, csharp, go })) hljs.registerLanguage(name, definition);
-export function highlight(text: string) { return hljs.highlightAuto(text).value; }
+for (const [name, definition] of Object.entries({
+  javascript,
+  typescript,
+  python,
+  rust,
+  css,
+  json,
+  bash,
+  sql,
+  xml,
+  cpp,
+  csharp,
+  go,
+}))
+  hljs.registerLanguage(name, definition);
+export function highlight(text: string) {
+  return hljs.highlightAuto(text).value;
+}
