@@ -1,0 +1,14 @@
+node_modules/
+dist/
+release/
+.tools/
+.artifacts/
+.git/
+.superpowers/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
+package-lock.json
+src-tauri/Cargo.lock
+docs/qa-results/
+docs/MASTER-SPEC.md

@@ -6,3 +6,32 @@ src-tauri/target/
 *.tsbuildinfo
 *.log
 .superpowers/
+/release/
+
+# Local credentials and user data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.db
+*.db-wal
+*.db-shm
+
+# Generated files and test output
+src-tauri/gen/schemas/
+__pycache__/
+*.py[cod]
+coverage/
+test-results/
+playwright-report/
+*.tmp
+*.temp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
