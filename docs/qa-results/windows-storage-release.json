@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "packagedFrontend": true,
+  "isolatedRoot": "<WORKSPACE>\\.artifacts\\storage-release\\localAppData\\ClipFlow",
+  "emptyHistory": true,
+  "encryptionAvailable": true,
+  "allFoldersUnderRoot": true,
+  "readableHistory": "<WORKSPACE>\\.artifacts\\storage-release\\localAppData\\ClipFlow\\history\\index.html"
+}

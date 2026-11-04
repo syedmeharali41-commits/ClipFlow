@@ -13,11 +13,11 @@ Success: user clip jaldi identify kare, accidentally paste na kare, purani clips
 
 ## Teen approaches
 
-| Approach | Structure | Faida | Trade-off |
-|---|---|---|---|
-| **A. Quick panel + library — recommended** | Alt+V popup for paste; standard separate window for browsing, preview and organization. | Daily paste focused rehta hai, richer features ko jagah milti hai. | Do windows ki focus/state policy carefully implement karni hogi. |
-| B. Popup only | Current small interface ko readable list, tabs aur expandable details se improve karein. | Sab se kam scope; simple utility. | Collections, editing aur image preview limited space mein cramped honge. |
-| C. Workspace only | Har invocation par full library window. | Organization aur preview ki ample jagah. | Har paste ke liye bari window context interrupt karti hai. |
+| Approach                                   | Structure                                                                                | Faida                                                              | Trade-off                                                                |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| **A. Quick panel + library — recommended** | Alt+V popup for paste; standard separate window for browsing, preview and organization.  | Daily paste focused rehta hai, richer features ko jagah milti hai. | Do windows ki focus/state policy carefully implement karni hogi.         |
+| B. Popup only                              | Current small interface ko readable list, tabs aur expandable details se improve karein. | Sab se kam scope; simple utility.                                  | Collections, editing aur image preview limited space mein cramped honge. |
+| C. Workspace only                          | Har invocation par full library window.                                                  | Organization aur preview ki ample jagah.                           | Har paste ke liye bari window context interrupt karti hai.               |
 
 ## Concept images
 
@@ -88,17 +88,17 @@ Type filters are the same source of truth in both windows. Collections and snipp
 
 Actual UI mein semantic CSS variables use karein. Concept image se pixel sampling ko design-system source of truth na banayein.
 
-| Token | Graphite + Mint | Warm Light |
-|---|---|---|
-| Canvas | `#101315` | `#EAE7E1` |
-| Main surface | `#171C20` | `#FBFAF7` |
-| Raised/hover surface | `#20272C` | `#F1F0EA` |
-| Primary text | `#EDF2F0` | `#202721` |
-| Secondary text | `#A6B2B9` | `#5E685E` |
-| Accent / primary button | `#8EE3BC` | `#285C43` |
-| Text on primary | `#102017` | `#FFFFFF` |
-| Selected surface | `#1B3027` | `#E5EDE4` |
-| Border | `#37434A` | `#D5D2C9` |
+| Token                   | Graphite + Mint | Warm Light |
+| ----------------------- | --------------- | ---------- |
+| Canvas                  | `#101315`       | `#EAE7E1`  |
+| Main surface            | `#171C20`       | `#FBFAF7`  |
+| Raised/hover surface    | `#20272C`       | `#F1F0EA`  |
+| Primary text            | `#EDF2F0`       | `#202721`  |
+| Secondary text          | `#A6B2B9`       | `#5E685E`  |
+| Accent / primary button | `#8EE3BC`       | `#285C43`  |
+| Text on primary         | `#102017`       | `#FFFFFF`  |
+| Selected surface        | `#1B3027`       | `#E5EDE4`  |
+| Border                  | `#37434A`       | `#D5D2C9`  |
 
 - Typography: installed Segoe UI Variable/Segoe UI with system fallback; code uses Cascadia Code/Consolas. Offline startup external font request par depend na ho.
 - Main content 14–15px; metadata 12–13px; section title 20–22px. Tiny all-caps badges reduce karein.
@@ -111,36 +111,36 @@ UI/UX Pro Max local search se dark high-contrast utility aur dense spacing input
 
 ## Keyboard behavior
 
-| Shortcut | Proposed result |
-|---|---|
-| Alt+V | Global toggle quick panel; configurable and conflict-checked. |
-| Type / digits in search | Query input, never accidental paste. |
-| Arrow Up / Down | List selection while list/search navigation applies; text editor mein caret behavior preserve ho. |
-| Enter | Popup mein selected clip paste; template fields required hon to form open. |
-| Alt+1…9 | Popup ke visible results ka quick paste, text entry ko interfere kiye baghair. |
-| Ctrl+Enter | Selected clip copy, without simulated paste. Proposed addition. |
-| Ctrl+I | Preview/details, current familiar binding retain. |
-| Ctrl+F | Search focus in active ClipFlow window. |
-| Ctrl+K | Action menu, when implemented. |
-| Esc | Nested menu/dialog → query clear → popup close; ek press ek layer. Library ko silently hide na kare. |
+| Shortcut                | Proposed result                                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| Alt+V                   | Global toggle quick panel; configurable and conflict-checked.                                        |
+| Type / digits in search | Query input, never accidental paste.                                                                 |
+| Arrow Up / Down         | List selection while list/search navigation applies; text editor mein caret behavior preserve ho.    |
+| Enter                   | Popup mein selected clip paste; template fields required hon to form open.                           |
+| Alt+1…9                 | Popup ke visible results ka quick paste, text entry ko interfere kiye baghair.                       |
+| Ctrl+Enter              | Selected clip copy, without simulated paste. Proposed addition.                                      |
+| Ctrl+I                  | Preview/details, current familiar binding retain.                                                    |
+| Ctrl+F                  | Search focus in active ClipFlow window.                                                              |
+| Ctrl+K                  | Action menu, when implemented.                                                                       |
+| Esc                     | Nested menu/dialog → query clear → popup close; ek press ek layer. Library ko silently hide na kare. |
 
 Exact shortcut behavior disabled/loading/empty states mein bhi defined ho. Context menu ke advertised shortcut ka real handler hona chahiye. Editable targets, IME composition aur key modifiers properly guard hon.
 
 ## States jo design ke saath chahiye
 
-| State | UI behavior |
-|---|---|
-| First use | “Copy text or an image, then press Alt+V.” Privacy/retention choice aur shortcut help. |
-| No search results | Query show ho, Clear search action; normal empty-history copy repeat na ho. |
-| Capture paused | Persistent text indicator + Resume; old clips still available. |
-| Loading history | Stable list area; delayed loading par restrained placeholder. Har instant query par flashing skeleton avoid karein. |
-| Native capture unavailable | Specific error + Retry; normal empty list ki tarah present na karein. |
-| Paste dispatch failure | Panel open rahe/reopen ho, clear cause if known, Retry/Copy selected clip. |
-| Target unavailable | Verified target na mile to copy fallback; stale application name avoid. |
-| Deleted | Undo toast, Trash policy ke mutabiq recoverability. |
-| Missing image file | “Image file is missing”, metadata and remove action; broken image icon alone nahi. |
-| Storage limit | Usage + proposed cleanup scope; pinned protection clear. |
-| Search live update | Stable selected item ID; new capture list ko jump ya wrong item paste na karwaye. |
+| State                      | UI behavior                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| First use                  | “Copy text or an image, then press Alt+V.” Privacy/retention choice aur shortcut help.                              |
+| No search results          | Query show ho, Clear search action; normal empty-history copy repeat na ho.                                         |
+| Capture paused             | Persistent text indicator + Resume; old clips still available.                                                      |
+| Loading history            | Stable list area; delayed loading par restrained placeholder. Har instant query par flashing skeleton avoid karein. |
+| Native capture unavailable | Specific error + Retry; normal empty list ki tarah present na karein.                                               |
+| Paste dispatch failure     | Panel open rahe/reopen ho, clear cause if known, Retry/Copy selected clip.                                          |
+| Target unavailable         | Verified target na mile to copy fallback; stale application name avoid.                                             |
+| Deleted                    | Undo toast, Trash policy ke mutabiq recoverability.                                                                 |
+| Missing image file         | “Image file is missing”, metadata and remove action; broken image icon alone nahi.                                  |
+| Storage limit              | Usage + proposed cleanup scope; pinned protection clear.                                                            |
+| Search live update         | Stable selected item ID; new capture list ko jump ya wrong item paste na karwaye.                                   |
 
 ## Motion aur accessibility
 

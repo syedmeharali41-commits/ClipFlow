@@ -1,0 +1,108 @@
+{
+  "source": "Actual debug app Win32 clipboard and CDP WebViews; locally generated fixtures only",
+  "capture_paused_during_copy_diagnostic": false,
+  "timestamp": "2026-11-02T11:10:06.677Z",
+  "results": [
+    {
+      "name": "Win32 text + CF_HTML + RTF capture and original-format copy",
+      "status": "PASS",
+      "elapsed_ms": 371,
+      "evidence": {
+        "id": 28,
+        "multibyte_fragment": "<b>NativeFormatsQA-6ba62757-a10f-414d-8847-c8a44b4ca68b rich café</b>",
+        "rtf_bytes": 84,
+        "offsets": {
+          "StartHTML": 105,
+          "EndHTML": 279,
+          "StartFragment": 177,
+          "EndFragment": 247
+        }
+      }
+    },
+    {
+      "name": "Real PNG capture and original copy retain dimensions and all RGBA pixels",
+      "status": "PASS",
+      "elapsed_ms": 478,
+      "evidence": {
+        "id": 29,
+        "width": 13,
+        "height": 9,
+        "rgba_sha256": "870040c70b8b8aa2fcf19e0ba907f8bfefedad76ad8a9a7a07e919d2ddcac8a1",
+        "managed_path": "<WORKSPACE>\\.artifacts\\native-smoke\\data\\images\\dc9c603d57b4f40f15efe42fa274f3252fe870fa1020aa1f174d8fc90784b3e3.png"
+      }
+    },
+    {
+      "name": "CF_HDROP two local files including Unicode capture and copied paths",
+      "status": "PASS",
+      "elapsed_ms": 289,
+      "evidence": {
+        "id": 30,
+        "paths": [
+          "<WORKSPACE>\\.artifacts\\native-formats\\NativeFormatsQA-6ba62757-a10f-414d-8847-c8a44b4ca68b.txt",
+          "<WORKSPACE>\\.artifacts\\native-formats\\NativeFormatsQA-6ba62757-a10f-414d-8847-c8a44b4ca68b-日本語.txt"
+        ]
+      }
+    },
+    {
+      "name": "Native local-only link and code classification",
+      "status": "PASS",
+      "elapsed_ms": 237,
+      "evidence": {
+        "link_id": 31,
+        "code_id": 32,
+        "metadata_network_enabled": false
+      }
+    },
+    {
+      "name": "Both WebViews share queue; copy/direct paste preserve it; queued paste consumes once; stale head rejects before clipboard write",
+      "status": "PASS",
+      "elapsed_ms": 1466,
+      "evidence": {
+        "original_ids": [
+          28,
+          32
+        ],
+        "final_ids": [
+          32
+        ],
+        "exact_external_text": "NativeFormatsQA-6ba62757-a10f-414d-8847-c8a44b4ca68b rich café"
+      }
+    },
+    {
+      "name": "Actual isolated database encryption toggles with stable clip retrieval",
+      "status": "PASS",
+      "elapsed_ms": 1495,
+      "evidence": {
+        "available": true,
+        "toggles": [
+          true,
+          false,
+          true,
+          false
+        ],
+        "restored_enabled": false
+      }
+    }
+  ],
+  "restored": [
+    {
+      "name": "queue",
+      "status": "PASS"
+    },
+    {
+      "name": "encryption",
+      "status": "PASS"
+    },
+    {
+      "name": "capture_paused",
+      "status": "PASS"
+    }
+  ],
+  "fixture_clip_ids": [
+    28,
+    29,
+    30,
+    31,
+    32
+  ]
+}

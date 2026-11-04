@@ -50,8 +50,30 @@ Sequential queues live in the native runtime, shared by library and popup. `set_
 
 With metadata enabled, favicon lookup follows a validated `rel=icon` URL (respecting a declared base URL and the final page URL) or the origin's `/favicon.ico`. The same timeout and redirect limits apply. Icon responses are limited to 128 KB, decoded with a 1 MB allocation cap and 256px dimension limits, then reduced to a 32px PNG data URL in the separate `link_icon` field. An absent or malformed favicon does not block the page-title update. Application `source_icon` remains separate.
 
-After these corrections, standalone runs passed eight format tests, two snapshot-policy tests, four paste-sequencing tests and three queue tests. Each reported regression was observed failing before its fix. The favicon-resolution test and final integrated suite/clippy await the root agent's shared native build slot; see final QA for the final integrated results.
+After these corrections, the integrated encryption-enabled Rust suite passed 49 tests, with the separately executed 50k benchmark intentionally ignored in the ordinary suite. Strict Windows clippy passed. Native integration covers rich text, PNG pixels, Unicode file lists, shared queue and encryption conversion. See final QA for final release results and boundaries.
 
+The native smoke probe observed sequence 169 before writing, 170 after emptying, 171 after setting data and 174 after closing. A reproduced failing regression accepts the verified post-close sequence without accepting another clipboard owner or replaced format content. The rebuilt executable passed the actual external-editor paste roundtrip.
 
-The native smoke probe observed sequence 169 before writing, 170 after emptying, 171 after setting data and 174 after closing. A reproduced failing regression now accepts the verified post-close sequence without accepting another clipboard owner or replaced format content. The native desktop smoke must be rerun against the rebuilt executable to verify the corrected OS roundtrip.
+All clipboard reads and writes also share a process I/O gate. The listener uses a nonblocking attempt; contention schedules a one-shot 10ms retry timer, cancelled before retry or a newer update. It never blocks the listener during a writer's synchronous Windows ownership message. The write guard stays inside the gate through post-close verification, and clipboard guards cannot be moved across threads. This fixed a capture-enabled rich/image/file copy race reproduced by real Windows QA; the final six-case run kept capture enabled throughout.
 
+The Library sets `dragDropEnabled:false` so WebView2 permits the frontend's HTML5 collection drops. A real mouse-driven native WebView drag was verified against the persisted collection ID. [Tauri's Windows requirement](https://v2.tauri.app/reference/config/#dragdropenabled).
+
+Release QA exposed a second contention path: the listener opened the clipboard to discover that a self-generated update should be ignored, potentially blocking the target's paste read. The listener now skips a known nonzero self sequence before taking the I/O gate and checks again under that gate before opening. External and unknown/zero sequences still take the full immutable owner/content snapshot. This removes self-read contention without adding paste delays or weakening target/sequence checks.
+
+## Global numbered paste
+
+Windows registers Alt+1 through Alt+9 independently of the configurable popup shortcut. With the popup closed, each key chooses that position from live recent history and pastes into the foreground HWND/PID captured at the key press. A single worker handles requests in order, outside the UI thread. The paste uses the same format, modifier, clipboard-sequence and focus checks as ordinary paste. Numbered direct paste does not consume the sequential queue.
+
+With the popup focused, the native shortcut forwards its number to that window, so filtered results and visible Alt-number badges stay consistent. Registered global keys bypass the local DOM key handler to prevent duplicate paste. Snippets with placeholders open their field form; raw placeholders are never sent directly. A missing numbered item reports an error without falling back to another item or changing the clipboard.
+
+Registration conflicts identify the affected key while other successfully registered keys remain available. Alt+1–9 cannot be assigned to the popup shortcut on Windows. The app must be running, including in the tray.
+
+Real Windows verification: `scripts/native-numbered-smoke.mjs` plus `tests/native_target.py` on an isolated debug profile. Five cases passed: closed-popup Alt+1 and Alt+2, filtered popup Alt+1 with exactly one insertion, placeholder-form routing, and unavailable Alt+9 preserving the clipboard/editor. Recorded results: [global hotkey evidence](qa-results/windows-numbered-shortcuts.json).
+
+## Modifier-release regression
+
+The original inject path waited only one second for Alt/Ctrl/Shift/Windows keys and did so after writing the clipboard and hiding the popup. A real 1.5-second Alt hold reproduced the reported error and no insertion.
+
+Paste now waits for key release before clipboard writes or focus changes, with a cancellable 30-second maximum. Focus changes and Escape cancel the request. A second check before SendInput also validates the written clipboard sequence, so another copy cannot be injected accidentally. Cancellation does not reopen the popup. Keys are never forcibly released.
+
+Verification: 55 encryption-enabled Rust tests passed, strict clippy passed, and six real Windows cases passed. Both direct Alt+1 and popup Alt+1 succeeded with a 1.5-second Alt hold. The fixture also verified that the clipboard sequence stayed unchanged while Alt was held. [Native evidence](qa-results/windows-modifier-release.json).

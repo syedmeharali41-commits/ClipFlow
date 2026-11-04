@@ -1,7 +1,7 @@
 # ClipFlow — feature ideas aur priority roadmap
 
 Date: 2 November 2026  
-Status: Design proposal; features implement nahi kiye gaye.  
+Status: Rebuild se pehle ka archived design proposal. Naye build ki implemented list [FEATURES.md](../FEATURES.md) aur verification [QA report](../05-qa.md) mein hai.
 Audience assumption: Windows par kaam karne wale designers, developers aur freelancers.
 
 ## Meri recommendation
@@ -16,32 +16,32 @@ Visual concepts aur screen details: [UI/UX direction](UI-UX-DIRECTION.md).
 
 Yeh inventory source inspection par based hai; native app ko run karke verify nahi kiya gaya.
 
-| Capability | Source mein current status |
-|---|---|
-| Clipboard history | Rust listener text aur images capture karta hai; SQLite metadata aur disk par images save hoti hain. |
-| Code classification | Text heuristics se code detect hota hai; proper language detection nahi. |
-| Search | Backend preview/full text par `LIKE` search karta hai. |
-| Filters | All, Text, Images, Code, Pinned. |
-| Actions | Paste, copy, pin/unpin, delete, details, storage info, clear unpinned. |
-| Keyboard | Alt+V, arrows, Enter, Escape, Ctrl+I; numeric quick paste focus-dependent hai. |
-| Source app | Process filename record hota hai; browser tab ya website identity nahi. |
-| Settings/backup | Purane `window.electronAPI` components milte hain, lekin active Tauri App se connected nahi. Inhein shipped Tauri features nahi samajhna. |
-| Browser preview | Do sample clips hain; native commands browser mode mein mostly no-op hain. |
+| Capability          | Source mein current status                                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Clipboard history   | Rust listener text aur images capture karta hai; SQLite metadata aur disk par images save hoti hain.                                      |
+| Code classification | Text heuristics se code detect hota hai; proper language detection nahi.                                                                  |
+| Search              | Backend preview/full text par `LIKE` search karta hai.                                                                                    |
+| Filters             | All, Text, Images, Code, Pinned.                                                                                                          |
+| Actions             | Paste, copy, pin/unpin, delete, details, storage info, clear unpinned.                                                                    |
+| Keyboard            | Alt+V, arrows, Enter, Escape, Ctrl+I; numeric quick paste focus-dependent hai.                                                            |
+| Source app          | Process filename record hota hai; browser tab ya website identity nahi.                                                                   |
+| Settings/backup     | Purane `window.electronAPI` components milte hain, lekin active Tauri App se connected nahi. Inhein shipped Tauri features nahi samajhna. |
+| Browser preview     | Do sample clips hain; native commands browser mode mein mostly no-op hain.                                                                |
 
 ## Pehle solve karne wale issues
 
-| Masla | Code evidence | Product impact |
-|---|---|---|
-| UI bohat compressed | `App.css`: 9–11.5px metadata/tabs, 28px search, tiny action icons; window 380×530 fixed. | Readability aur click accuracy kam hoti hai. |
-| Images list ko dominate karti hain | `.card-image-wrapper` ki fixed height 180px. | Ek image ke baad recent text dhoondhne ke liye zyada scroll. |
-| Quick-paste hint misleading | Search auto-focus hota hai; bare 1–9 search focus mein type hote hain, paste nahi. | User shortcut samajh nahi pata. |
-| Active filters ke against new rows aa sakti hain | `App.tsx` clipboard event ko current search/tab check kiye baghair prepend karta hai. | Search results aur tab contents inconsistent ho sakte hain. |
-| Pin order temporarily inconsistent | UI pin boolean change karti hai; backend pinned-first sort karta hai. | “Pinned to top” ke baad item foran top par nahi aa sakta. |
-| History ka sirf pehla batch | Native default limit 100 hai; frontend mein next page nahi. | Database mein saved purani clips browse karna incomplete hai. |
-| Paste error hide ho sakti hai | `lib.rs` ka `paste_clip` clipboard-write result discard karta hai. | Stale clipboard paste hone ka risk; success feedback par trust kam. |
-| Settings aur native shell disconnected | Old Electron calls active Tauri commands ka hissa nahi. | Backup/retention settings ko sirf UI bana kar functional nahi kaha ja sakta. |
-| Auto-hide modal policy se conflict | Rust focus-loss handler window hide karta hai; frontend modal guard isay override nahi karta. | Editing/settings/recovery ke liye mode-specific focus policy chahiye. |
-| Image duplicate check weak | DB latest image ka size + dimensions compare karta hai. | Different images same size/dimensions par galti se duplicate samjhi ja sakti hain. |
+| Masla                                            | Code evidence                                                                                 | Product impact                                                                     |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| UI bohat compressed                              | `App.css`: 9–11.5px metadata/tabs, 28px search, tiny action icons; window 380×530 fixed.      | Readability aur click accuracy kam hoti hai.                                       |
+| Images list ko dominate karti hain               | `.card-image-wrapper` ki fixed height 180px.                                                  | Ek image ke baad recent text dhoondhne ke liye zyada scroll.                       |
+| Quick-paste hint misleading                      | Search auto-focus hota hai; bare 1–9 search focus mein type hote hain, paste nahi.            | User shortcut samajh nahi pata.                                                    |
+| Active filters ke against new rows aa sakti hain | `App.tsx` clipboard event ko current search/tab check kiye baghair prepend karta hai.         | Search results aur tab contents inconsistent ho sakte hain.                        |
+| Pin order temporarily inconsistent               | UI pin boolean change karti hai; backend pinned-first sort karta hai.                         | “Pinned to top” ke baad item foran top par nahi aa sakta.                          |
+| History ka sirf pehla batch                      | Native default limit 100 hai; frontend mein next page nahi.                                   | Database mein saved purani clips browse karna incomplete hai.                      |
+| Paste error hide ho sakti hai                    | `lib.rs` ka `paste_clip` clipboard-write result discard karta hai.                            | Stale clipboard paste hone ka risk; success feedback par trust kam.                |
+| Settings aur native shell disconnected           | Old Electron calls active Tauri commands ka hissa nahi.                                       | Backup/retention settings ko sirf UI bana kar functional nahi kaha ja sakta.       |
+| Auto-hide modal policy se conflict               | Rust focus-loss handler window hide karta hai; frontend modal guard isay override nahi karta. | Editing/settings/recovery ke liye mode-specific focus policy chahiye.              |
+| Image duplicate check weak                       | DB latest image ka size + dimensions compare karta hai.                                       | Different images same size/dimensions par galti se duplicate samjhi ja sakti hain. |
 
 Code references: [active App](../../src/App.tsx), [styles](../../src/App.css), [native window config](../../src-tauri/tauri.conf.json), [native commands](../../src-tauri/src/lib.rs), [database](../../src-tauri/src/db.rs), [legacy settings](../../src/features/settings/SettingsPanel.tsx).
 
@@ -52,55 +52,55 @@ Effort: S/M/L relative scope hai, time estimate nahi. Existing/fix aur new featu
 
 ### P0 — daily use ko trustworthy banayein
 
-| ID | Feature | User ko faida / expected behavior | Type | Effort |
-|---|---|---|---|---|
-| CF01 | Reliable capture, copy aur paste | Clipboard write fail ho to paste trigger na ho; retry/copy fallback mile. Last target ki validity check ho. Capture bounded reads aur valid image sizes use kare. | Existing upgrade | M |
-| CF02 | Clear keyboard interaction | Search mein digits type hon; `Alt+1…9` visible results paste karein; focus, arrows, Escape aur shortcuts har screen par consistent hon. | Existing upgrade | M |
-| CF03 | Consistent live history | Search/tab filters live capture par preserve hon, pin order immediately update ho, next batches load hon, async responses stale state overwrite na karein. | Existing fix | M |
-| CF04 | Readable quick-paste panel | 14px primary text, usable hit areas, compact image thumbnails, clear selection, resize/density options aur shortcut footer. | Existing redesign | M |
-| CF05 | Working Tauri settings | Real persisted settings for shortcut, startup, appearance and capture; shortcut conflict/save error visible ho. Legacy Electron screen migrate ho. | Legacy port + new wiring | M |
-| CF06 | Pause capture + excluded apps | One-click pause; timer/manual resume; app denylist capture aur persistence se pehle apply ho. State tray aur popup donon mein visible ho. | New | M |
-| CF07 | Undo delete + Trash | Single delete ke baad Undo; configurable short Trash retention. Permanent delete aur bulk clear exact scope batayein. | New | M |
-| CF08 | Tray + first-run walkthrough | Tray se Open library, Pause, Settings, Quit; onboarding mein copy → Alt+V → paste practice aur privacy choice. | New | M |
+| ID   | Feature                          | User ko faida / expected behavior                                                                                                                                 | Type                     | Effort |
+| ---- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------ |
+| CF01 | Reliable capture, copy aur paste | Clipboard write fail ho to paste trigger na ho; retry/copy fallback mile. Last target ki validity check ho. Capture bounded reads aur valid image sizes use kare. | Existing upgrade         | M      |
+| CF02 | Clear keyboard interaction       | Search mein digits type hon; `Alt+1…9` visible results paste karein; focus, arrows, Escape aur shortcuts har screen par consistent hon.                           | Existing upgrade         | M      |
+| CF03 | Consistent live history          | Search/tab filters live capture par preserve hon, pin order immediately update ho, next batches load hon, async responses stale state overwrite na karein.        | Existing fix             | M      |
+| CF04 | Readable quick-paste panel       | 14px primary text, usable hit areas, compact image thumbnails, clear selection, resize/density options aur shortcut footer.                                       | Existing redesign        | M      |
+| CF05 | Working Tauri settings           | Real persisted settings for shortcut, startup, appearance and capture; shortcut conflict/save error visible ho. Legacy Electron screen migrate ho.                | Legacy port + new wiring | M      |
+| CF06 | Pause capture + excluded apps    | One-click pause; timer/manual resume; app denylist capture aur persistence se pehle apply ho. State tray aur popup donon mein visible ho.                         | New                      | M      |
+| CF07 | Undo delete + Trash              | Single delete ke baad Undo; configurable short Trash retention. Permanent delete aur bulk clear exact scope batayein.                                             | New                      | M      |
+| CF08 | Tray + first-run walkthrough     | Tray se Open library, Pause, Settings, Quit; onboarding mein copy → Alt+V → paste practice aur privacy choice.                                                    | New                      | M      |
 
 ### P1 — basic history se useful workspace
 
-| ID | Feature | User ko faida / expected behavior | Type | Effort |
-|---|---|---|---|---|
-| CF09 | Full library workspace | Sidebar + list + preview; single click preview select kare, explicit action paste kare. Window blur par hide na ho. | New mode | L |
-| CF10 | Collections + tags | Client replies, Design assets, Code snippets jaisi user-created collections. Suggested model: ek primary collection aur multiple tags per clip. | New | M |
-| CF11 | Reusable snippets + templates | Saved replies, addresses, briefs; title aur search aliases; `{{client}}` jaise fields ka form paste se pehle aaye. | New | L |
-| CF12 | Paste actions + text transforms | Plain text, trim whitespace, change case, remove empty lines, clean URL tracking parameters. Preview aur explicit apply; original safe rahe. | New | M |
-| CF13 | Better search | Full-text search, matched text highlight, source/date/type filters; fuzzy title matching ko separate enhancement rakhein. | Existing upgrade | M |
-| CF14 | Content-based deduplication | Text/content hashes; identical image bytes/decoded pixels par intentional policy. Re-copy par last-copied time update ho, user metadata preserve ho. | Existing upgrade | M |
-| CF15 | Retention + storage controls | Never / 1 / 7 / 30 / custom days, history cap, disk quota. Pinned/snippets default protected; cleanup preview aur policy explanation. | Legacy port + new behavior | M |
-| CF16 | Complete backup + restore | DB metadata ke saath actual image files aur snippets/settings archive hon. Restore preview, version check, merge/replace choice aur corrupt archive feedback. | Legacy port + new backend | L |
+| ID   | Feature                         | User ko faida / expected behavior                                                                                                                             | Type                       | Effort |
+| ---- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------ |
+| CF09 | Full library workspace          | Sidebar + list + preview; single click preview select kare, explicit action paste kare. Window blur par hide na ho.                                           | New mode                   | L      |
+| CF10 | Collections + tags              | Client replies, Design assets, Code snippets jaisi user-created collections. Suggested model: ek primary collection aur multiple tags per clip.               | New                        | M      |
+| CF11 | Reusable snippets + templates   | Saved replies, addresses, briefs; title aur search aliases; `{{client}}` jaise fields ka form paste se pehle aaye.                                            | New                        | L      |
+| CF12 | Paste actions + text transforms | Plain text, trim whitespace, change case, remove empty lines, clean URL tracking parameters. Preview aur explicit apply; original safe rahe.                  | New                        | M      |
+| CF13 | Better search                   | Full-text search, matched text highlight, source/date/type filters; fuzzy title matching ko separate enhancement rakhein.                                     | Existing upgrade           | M      |
+| CF14 | Content-based deduplication     | Text/content hashes; identical image bytes/decoded pixels par intentional policy. Re-copy par last-copied time update ho, user metadata preserve ho.          | Existing upgrade           | M      |
+| CF15 | Retention + storage controls    | Never / 1 / 7 / 30 / custom days, history cap, disk quota. Pinned/snippets default protected; cleanup preview aur policy explanation.                         | Legacy port + new behavior | M      |
+| CF16 | Complete backup + restore       | DB metadata ke saath actual image files aur snippets/settings archive hon. Restore preview, version check, merge/replace choice aur corrupt archive feedback. | Legacy port + new backend  | L      |
 
 ### P2 — meaningful power features
 
-| ID | Feature | User ko faida / expected behavior | Type | Effort |
-|---|---|---|---|---|
-| CF17 | Paste queue | Multiple clips ko chosen order mein queue karein; har explicit Next paste par sirf ek item, progress aur skip/stop controls. | New | L |
-| CF18 | Multi-select + merge | Clips select karke separator/newline ke saath combine, preview, copy, tag, collection move ya delete. | New | M |
-| CF19 | Offline OCR | Screenshot se text extract; user-triggered job, progress/cancel, language selection aur editable result. Original image preserve rahe. | New | L |
-| CF20 | Link previews | Local URL/domain parsing pehle; remote title/favicon fetch separate opt-in aur per-link action ho. URLs silently network par na jayen. | New | M |
-| CF21 | Code-aware preview | Language label, syntax highlighting, line numbers, wrap toggle, valid JSON prettify; code kabhi execute na ho. | Existing upgrade | M |
-| CF22 | Image utilities | Full-resolution zoom, save as PNG/JPEG, copy image, dimensions, crop/annotation as explicit derived copy. | Existing upgrade | L |
-| CF23 | Smart content types | URL, email, color, JSON, path ko recognize karke appropriate safe preview/action; manual override mile. | New | M |
-| CF24 | Collection import/export | Selected collection ko portable local archive; included clips/images ka preview aur duplicate handling. | New | M |
-| CF25 | Simple capture rules | Example: VS Code clips → Code collection. Priority, enable/disable, exclusions aur “test on this clip”; original content automatically rewrite na ho. | New | L |
-| CF26 | Sensitive-content handling | App exclusions ke saath optional local secret-pattern detection, masked preview aur exclude-from-retention rules. Detection best-effort ho; secure vault claim na ho. | New | L |
-| CF27 | Action menu / command palette | `Ctrl+K` se current clip actions aur collection moves; keyboard discoverability, no arbitrary shell execution. | New | M |
-| CF28 | Theme, density + language polish | System/light/dark, comfortable/compact, high contrast, reduced motion; Urdu text ka proper RTL content preview. Full app localization separate task. | New | M |
-| CF32 | File/path clips + drag and drop | Native file-list format support; metadata/path ko copied text se distinguish karein, missing-file state dikhayein. Export/drop temp file lifecycle explicit ho. | New | L |
+| ID   | Feature                          | User ko faida / expected behavior                                                                                                                                     | Type             | Effort |
+| ---- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------ |
+| CF17 | Paste queue                      | Multiple clips ko chosen order mein queue karein; har explicit Next paste par sirf ek item, progress aur skip/stop controls.                                          | New              | L      |
+| CF18 | Multi-select + merge             | Clips select karke separator/newline ke saath combine, preview, copy, tag, collection move ya delete.                                                                 | New              | M      |
+| CF19 | Offline OCR                      | Screenshot se text extract; user-triggered job, progress/cancel, language selection aur editable result. Original image preserve rahe.                                | New              | L      |
+| CF20 | Link previews                    | Local URL/domain parsing pehle; remote title/favicon fetch separate opt-in aur per-link action ho. URLs silently network par na jayen.                                | New              | M      |
+| CF21 | Code-aware preview               | Language label, syntax highlighting, line numbers, wrap toggle, valid JSON prettify; code kabhi execute na ho.                                                        | Existing upgrade | M      |
+| CF22 | Image utilities                  | Full-resolution zoom, save as PNG/JPEG, copy image, dimensions, crop/annotation as explicit derived copy.                                                             | Existing upgrade | L      |
+| CF23 | Smart content types              | URL, email, color, JSON, path ko recognize karke appropriate safe preview/action; manual override mile.                                                               | New              | M      |
+| CF24 | Collection import/export         | Selected collection ko portable local archive; included clips/images ka preview aur duplicate handling.                                                               | New              | M      |
+| CF25 | Simple capture rules             | Example: VS Code clips → Code collection. Priority, enable/disable, exclusions aur “test on this clip”; original content automatically rewrite na ho.                 | New              | L      |
+| CF26 | Sensitive-content handling       | App exclusions ke saath optional local secret-pattern detection, masked preview aur exclude-from-retention rules. Detection best-effort ho; secure vault claim na ho. | New              | L      |
+| CF27 | Action menu / command palette    | `Ctrl+K` se current clip actions aur collection moves; keyboard discoverability, no arbitrary shell execution.                                                        | New              | M      |
+| CF28 | Theme, density + language polish | System/light/dark, comfortable/compact, high contrast, reduced motion; Urdu text ka proper RTL content preview. Full app localization separate task.                  | New              | M      |
+| CF32 | File/path clips + drag and drop  | Native file-list format support; metadata/path ko copied text se distinguish karein, missing-file state dikhayein. Export/drop temp file lifecycle explicit ho.       | New              | L      |
 
 ### P3 — optional; foundation ke baad
 
-| ID | Feature | User ko faida / expected behavior | Type | Effort |
-|---|---|---|---|---|
-| CF29 | Optional AI transforms | Rewrite, summarize, translate through an explicit preview flow. Local-model capability device-dependent; cloud provider ko data bhejne se pehle selected content disclose karein. | New, optional network | L |
-| CF30 | Opt-in encrypted device sync | Selected collections/snippets sync hon; key recovery, device removal, conflicts aur deletion propagation pehle design hon. | New service | L |
-| CF31 | Shared team snippets | Separate shared collections, roles aur change history. Personal clipboard history automatically share na ho. | New service | L |
+| ID   | Feature                      | User ko faida / expected behavior                                                                                                                                                 | Type                  | Effort |
+| ---- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------ |
+| CF29 | Optional AI transforms       | Rewrite, summarize, translate through an explicit preview flow. Local-model capability device-dependent; cloud provider ko data bhejne se pehle selected content disclose karein. | New, optional network | L      |
+| CF30 | Opt-in encrypted device sync | Selected collections/snippets sync hon; key recovery, device removal, conflicts aur deletion propagation pehle design hon.                                                        | New service           | L      |
+| CF31 | Shared team snippets         | Separate shared collections, roles aur change history. Personal clipboard history automatically share na ho.                                                                      | New service           | L      |
 
 ## Release order
 

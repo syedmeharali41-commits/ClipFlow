@@ -1,0 +1,11 @@
+{
+  "source": "Real debug Tauri WebView + isolated SQLite, synthetic records inserted directly for scale",
+  "records": 10001,
+  "pagesTraversed": 100,
+  "maxMountedRows": 22,
+  "representedHeightPx": 860121,
+  "traversalMs": 11208.835,
+  "scrollTwoFrameMedianMs": 33.39999997615814,
+  "scrollTwoFrameP95Ms": 44.60000002384186,
+  "uiSearchIncludingDebounceAndCdpMs": 91.58399999999892
+}

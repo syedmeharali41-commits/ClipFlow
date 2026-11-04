@@ -1,0 +1,16 @@
+{
+  "source": "Pre-publication revalidation: actual Tauri app, refactored SQLite repository and Win32 clipboard in an isolated QA root",
+  "timestamp": "2026-11-04T13:58:49.668Z",
+  "results": [
+    "Collection created through the UI and persisted by native SQLite",
+    "Snippet creation, content editing, pinning, Pinned view and collection assignment persist",
+    "FTS search, collection filtering, rename and Copy use real stored content and Windows clipboard",
+    "Delete and Undo update and restore the actual database record",
+    "Template fields expand before a real clipboard write",
+    "Image clipboard capture, Images filter and original-image zoom work in the native WebView",
+    "Bulk selection and merge create a real new clip while keeping originals",
+    "Settings persist across WebView reload; version, storage, cleanup and capability states come from native services",
+    "One data root contains settings, cache, images and backups; the real exported history is date-arranged, searchable and shows original images offline",
+    "Single-click quick paste inserts the exact saved clip into a separate native editor without a success popup"
+  ]
+}

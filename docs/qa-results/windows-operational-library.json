@@ -1,0 +1,15 @@
+{
+  "source": "Real Tauri IPC, SQLite and Win32 clipboard; isolated .artifacts data only",
+  "timestamp": "2026-11-04T12:03:10.621Z",
+  "results": [
+    "Collection created through the UI and persisted by native SQLite",
+    "Snippet creation, content editing, pinning, Pinned view and collection assignment persist",
+    "FTS search, collection filtering, rename and Copy use real stored content and Windows clipboard",
+    "Delete and Undo update and restore the actual database record",
+    "Template fields expand before a real clipboard write",
+    "Image clipboard capture, Images filter and original-image zoom work in the native WebView",
+    "Bulk selection and merge create a real new clip while keeping originals",
+    "Settings persist across WebView reload; version, storage, cleanup and capability states come from native services",
+    "Single-click quick paste inserts the exact saved clip into a separate native editor without a success popup"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "source": "Actual debug Tauri app, real Win32 hotkeys and separate native editor; synthetic isolated QA data only",
+  "results": [
+    "PASS: actual Alt+1 pasted exact recent clip with popup closed and queue preserved",
+    "PASS: actual Alt+2 pasted exact recent clip with popup closed and queue preserved",
+    "PASS: popup Alt+1 used its filtered first result and inserted exactly once",
+    "PASS: a numbered snippet with fields opened its form without pasting raw placeholders",
+    "PASS: unavailable Alt+9 reported an error without writing clipboard or pasting another clip"
+  ]
+}

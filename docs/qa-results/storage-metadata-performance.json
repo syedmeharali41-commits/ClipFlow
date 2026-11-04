@@ -1,0 +1,29 @@
+{
+  "method": "Isolated in-memory SQLite with actual clips_au trigger from source; 1000 4KB records, 200 metadata updates per transaction; excludes Rust/IPC and disk latency",
+  "before": {
+    "method": "Isolated in-memory SQLite with actual clips_au trigger from source; 1000 4KB records, 200 metadata updates per transaction; excludes Rust/IPC and disk latency",
+    "samples_ms": [
+      18.524500002968125,
+      16.68489999428857,
+      18.700600005104207,
+      17.166099991300143,
+      26.814299999387003,
+      17.380899997078814,
+      31.1535999935586
+    ],
+    "median_ms": 18.524500002968125
+  },
+  "after": {
+    "samples_ms": [
+      2.2367999918060377,
+      2.3501999967265874,
+      2.863500005332753,
+      3.2005999964894727,
+      1.7146000027423725,
+      1.6241000121226534,
+      1.5873999946052209
+    ],
+    "median_ms": 2.2367999918060377
+  },
+  "speedup": 8.281697098903809
+}

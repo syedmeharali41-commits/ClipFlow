@@ -54,11 +54,11 @@ The initial Rust debug benchmark compiled with SQLCipher support measured warm p
 
 A separate Python SQLite SQL-only profile used the same 50,000-record fixture, one persistent connection and 15 samples per query, with the OS file cache warm. It measured the old/new query SQL before any Rust remeasurement:
 
-| Query | Matches | Old p50 ms | New p50 ms | New p95 ms |
-|---|---:|---:|---:|---:|
-| Rare text | 20 | 24.213 | 0.370 | 1.221 |
-| Common text | 50,000 | 55.793 | 22.195 | 27.590 |
-| Source name | 50,000 | 54.950 | 21.782 | 26.543 |
-| Prefix | 1,111 | 15.298 | 2.873 | 5.070 |
+| Query       | Matches | Old p50 ms | New p50 ms | New p95 ms |
+| ----------- | ------: | ---------: | ---------: | ---------: |
+| Rare text   |      20 |     24.213 |      0.370 |      1.221 |
+| Common text |  50,000 |     55.793 |     22.195 |     27.590 |
+| Source name |  50,000 |     54.950 |     21.782 |     26.543 |
+| Prefix      |   1,111 |     15.298 |      2.873 |      5.070 |
 
 This SQL-only profile demonstrates the query-plan improvement; it is not the final Rust/native latency measurement. Final Rust benchmark results belong in the QA report after rebuilding. A 5,001-record regression compares independent expected IDs, totals and order across broad/selective/source queries, live/trash/pinned/snippet views, type/source/collection/date filters, all sort modes and offset paging. Feature tests also exercise repeated encrypted/plain conversion, retained-key reuse and rejection of expired connection leases.
